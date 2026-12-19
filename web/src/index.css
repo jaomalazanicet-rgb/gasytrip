@@ -1,0 +1,22 @@
+﻿@import "tailwindcss";
+
+@theme {
+  --color-gasy-green: #1B5E20;
+  --color-gasy-orange: #F57C00;
+  --color-gasy-red: #C62828;
+  --color-gasy-cream: #FAFAFA;
+}
+
+body {
+  font-family: 'Poppins', sans-serif;
+  background-color: #FAFAFA;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.3s ease-out;
+}

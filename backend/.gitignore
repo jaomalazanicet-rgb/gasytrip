@@ -1,0 +1,8 @@
+PORT=3000
+DATABASE_URL=postgresql://postgres:GasyTrip2026!@localhost:5432/gasytrip_db
+JWT_SECRET=fd6a09e09270e987868b65b7b5c3dc36e4bf2caf57f0823a4b586c0de2767071
+node_modules/
+.env
+*.log
+dist/
+.vite/

@@ -1,0 +1,246 @@
+﻿require('dotenv').config();
+const express = require('express');
+const { Pool } = require('pg');
+const cors = require('cors');
+const bcrypt = require('bcrypt');
+const jwt = require('jsonwebtoken');
+const rateLimit = require('express-rate-limit');
+const helmet = require('helmet');
+
+const app = express();
+
+// Sécurité : en-têtes HTTP
+app.use(helmet());
+
+// Sécurité : CORS restreint
+app.use(cors({
+  origin: [
+    'http://localhost:5173',
+    'https://gasytrip.vercel.app'
+  ]
+}));
+
+// Sécurité : limite taille JSON
+app.use(express.json({ limit: '10kb' }));
+
+const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 100 });
+app.use(limiter);
+app.use('/api/login', rateLimit({ windowMs: 15 * 60 * 1000, max: 5 }));
+app.use('/api/register', rateLimit({ windowMs: 60 * 60 * 1000, max: 3 }));
+
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+
+pool.connect()
+  .then(() => console.log('Connecte a gasytrip_db'))
+  .catch(err => console.error('Erreur DB:', err.message));
+
+app.get('/', (req, res) => {
+  res.json({ message: "Bienvenue sur l'API Gasy Trip" });
+});
+
+app.get('/api/trajets', async (req, res) => {
+  const { depart, arrivee } = req.query;
+  try {
+    const result = await pool.query(`
+      SELECT t.id AS trajet_id, c.nom AS cooperative,
+        ld.nom AS ville_depart, la.nom AS ville_arrivee,
+        t.date_heure_depart, t.prix, t.places_disponibles,
+        v.marque || ' ' || v.modele AS vehicule, v.classe, v.capacite_totale
+      FROM trajets t
+      JOIN axes a ON t.axe_id = a.id
+      JOIN cooperatives c ON a.cooperative_id = c.id
+      JOIN localites ld ON a.localite_depart_id = ld.id
+      JOIN localites la ON a.localite_arrivee_id = la.id
+      JOIN vehicules v ON t.vehicule_id = v.id
+      WHERE ($1::text IS NULL OR ld.nom ILIKE '%' || $1 || '%')
+        AND ($2::text IS NULL OR la.nom ILIKE '%' || $2 || '%')
+        AND t.places_disponibles > 0
+        AND t.statut = 'programme'
+      ORDER BY t.date_heure_depart
+    `, [depart || null, arrivee || null]);
+    res.json(result.rows);
+  } catch (err) {
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+app.get('/api/trajets/:id/places-occupees', async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT numero_place FROM reservations 
+       WHERE trajet_id = $1 AND statut NOT IN ('annulee', 'expiree')`,
+      [req.params.id]
+    );
+    res.json(result.rows.map(r => r.numero_place));
+  } catch (err) {
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+app.post('/api/register', async (req, res) => {
+  const { nom, telephone, email, password } = req.body;
+  if (!nom || !telephone || !password) {
+    return res.status(400).json({ error: 'Nom, telephone et mot de passe requis' });
+  }
+  if (password.length < 6) {
+    return res.status(400).json({ error: 'Mot de passe trop court (min 6 caracteres)' });
+  }
+  try {
+    const hash = await bcrypt.hash(password, 10);
+    const result = await pool.query(
+      `INSERT INTO users (nom, telephone, email, password_hash) 
+       VALUES ($1, $2, $3, $4) RETURNING id, nom, telephone`,
+      [nom, telephone, email || null, hash]
+    );
+    res.status(201).json({ success: true, user: result.rows[0] });
+  } catch (err) {
+    if (err.code === '23505') {
+      return res.status(400).json({ error: 'Ce numero de telephone est deja utilise' });
+    }
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+app.post('/api/login', async (req, res) => {
+  const { telephone, password } = req.body;
+  if (!telephone || !password) {
+    return res.status(400).json({ error: 'Telephone et mot de passe requis' });
+  }
+  try {
+    const result = await pool.query('SELECT * FROM users WHERE telephone = $1', [telephone]);
+    if (result.rows.length === 0) {
+      return res.status(401).json({ error: 'Utilisateur introuvable' });
+    }
+    const user = result.rows[0];
+    const valid = await bcrypt.compare(password, user.password_hash);
+    if (!valid) {
+      return res.status(401).json({ error: 'Mot de passe incorrect' });
+    }
+    const token = jwt.sign(
+      { id: user.id, role: user.role },
+      process.env.JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+    res.json({
+      success: true,
+      token,
+      user: { id: user.id, nom: user.nom, telephone: user.telephone, role: user.role }
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+function authenticate(req, res, next) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'Token manquant' });
+  }
+  const token = authHeader.split(' ')[1];
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    next();
+  } catch (err) {
+    res.status(401).json({ error: 'Token invalide ou expire' });
+  }
+}
+
+app.post('/api/reservations', authenticate, async (req, res) => {
+  const { trajet_id, numero_place } = req.body;
+  if (!trajet_id || !numero_place) {
+    return res.status(400).json({ error: 'trajet_id et numero_place requis' });
+  }
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const trajet = await client.query(
+      `SELECT t.*, v.capacite_totale 
+       FROM trajets t JOIN vehicules v ON t.vehicule_id = v.id
+       WHERE t.id = $1 AND t.places_disponibles > 0 FOR UPDATE`,
+      [trajet_id]
+    );
+    if (trajet.rows.length === 0) throw new Error('Plus de places disponibles');
+    const placeOccupee = await client.query(
+      `SELECT 1 FROM reservations 
+       WHERE trajet_id = $1 AND numero_place = $2 
+       AND statut NOT IN ('annulee', 'expiree')`,
+      [trajet_id, numero_place]
+    );
+    if (placeOccupee.rows.length > 0) throw new Error('Cette place est deja reservee');
+    const code = 'TX' + Math.random().toString(36).substring(2, 10).toUpperCase();
+    const resa = await client.query(
+      `INSERT INTO reservations (user_id, trajet_id, numero_place, code_reservation, montant_total)
+       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+      [req.user.id, trajet_id, numero_place, code, trajet.rows[0].prix]
+    );
+    await client.query(
+      `UPDATE trajets SET places_disponibles = places_disponibles - 1 WHERE id = $1`,
+      [trajet_id]
+    );
+    await client.query('COMMIT');
+    res.status(201).json({
+      success: true,
+      message: 'Reservation creee. Finalisez le paiement sous 15 minutes.',
+      reservation: resa.rows[0]
+    });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    res.status(400).json({ error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+app.post('/api/paiements', authenticate, async (req, res) => {
+  const { reservation_id, methode, telephone_payeur } = req.body;
+  if (!reservation_id || !methode) {
+    return res.status(400).json({ error: 'reservation_id et methode requis' });
+  }
+  const methodesValides = ['mvola', 'orange_money', 'airtel_money'];
+  if (!methodesValides.includes(methode)) {
+    return res.status(400).json({ error: 'Methode invalide' });
+  }
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const resa = await client.query(
+      `SELECT * FROM reservations 
+       WHERE id = $1 AND user_id = $2 AND statut = 'en_attente'`,
+      [reservation_id, req.user.id]
+    );
+    if (resa.rows.length === 0) throw new Error('Reservation introuvable ou deja payee');
+    const reservation = resa.rows[0];
+    const prefix = methode === 'mvola' ? 'MV' : methode === 'orange_money' ? 'OM' : 'AM';
+    const reference = `${prefix}-${Date.now()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+    const paiement = await client.query(
+      `INSERT INTO paiements (reservation_id, montant, methode, reference, telephone_payeur, statut)
+       VALUES ($1, $2, $3, $4, $5, 'initie') RETURNING *`,
+      [reservation_id, reservation.montant_total, methode, reference, telephone_payeur || null]
+    );
+    await client.query(
+      `UPDATE paiements SET statut = 'reussi', updated_at = NOW() WHERE id = $1`,
+      [paiement.rows[0].id]
+    );
+    await client.query(
+      `UPDATE reservations SET statut = 'confirmee' WHERE id = $1`,
+      [reservation_id]
+    );
+    await client.query('COMMIT');
+    res.json({
+      success: true,
+      message: 'Paiement reussi. Reservation confirmee !',
+      paiement: { id: paiement.rows[0].id, reference, montant: reservation.montant_total, methode, statut: 'reussi' },
+      reservation: { id: reservation_id, code: reservation.code_reservation, statut: 'confirmee' }
+    });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    res.status(400).json({ error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`Serveur Gasy Trip sur http://localhost:${PORT}`);
+});

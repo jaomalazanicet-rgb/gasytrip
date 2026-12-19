@@ -1,0 +1,277 @@
+$code = @'
+import { useState, useEffect } from 'react';
+import axios from 'axios';
+
+const API_URL = 'http://localhost:3000';
+
+export default function App() {
+  const [user, setUser] = useState(null);
+  const [telephone, setTelephone] = useState('');
+  const [password, setPassword] = useState('');
+  const [depart, setDepart] = useState('Antananarivo');
+  const [arrivee, setArrivee] = useState('Fianarantsoa');
+  const [trajets, setTrajets] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [vue, setVue] = useState('accueil');
+  const [trajetSelectionne, setTrajetSelectionne] = useState(null);
+  const [placeSelectionnee, setPlaceSelectionnee] = useState(null);
+  const [placesOccupees, setPlacesOccupees] = useState([]);
+  const [reservation, setReservation] = useState(null);
+  const [methodePaiement, setMethodePaiement] = useState('mvola');
+  const [telephonePayeur, setTelephonePayeur] = useState('');
+  const [paiementEnCours, setPaiementEnCours] = useState(false);
+
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    const savedUser = localStorage.getItem('user');
+    if (token && savedUser) setUser(JSON.parse(savedUser));
+  }, []);
+
+  useEffect(() => {
+    if (vue === 'reservation' && trajetSelectionne) {
+      axios.get(`${API_URL}/api/trajets/${trajetSelectionne.trajet_id}/places-occupees`)
+        .then(res => setPlacesOccupees(res.data))
+        .catch(() => setPlacesOccupees([]));
+    }
+  }, [vue, trajetSelectionne]);
+
+  const connecter = async () => {
+    try {
+      const res = await axios.post(`${API_URL}/api/login`, { telephone, password });
+      localStorage.setItem('token', res.data.token);
+      localStorage.setItem('user', JSON.stringify(res.data.user));
+      setUser(res.data.user);
+    } catch (err) {
+      alert(err.response?.data?.error || 'Erreur de connexion');
+    }
+  };
+
+  const deconnecter = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setUser(null);
+    setVue('accueil');
+  };
+
+  const rechercher = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await axios.get(`${API_URL}/api/trajets`, { params: { depart, arrivee } });
+      setTrajets(res.data);
+    } catch (err) {
+      setError('Erreur : impossible de charger les trajets');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const confirmerReservation = async () => {
+    if (!placeSelectionnee) { alert('Choisis une place'); return; }
+    try {
+      const token = localStorage.getItem('token');
+      const res = await axios.post(
+        `${API_URL}/api/reservations`,
+        { trajet_id: trajetSelectionne.trajet_id, numero_place: placeSelectionnee },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setReservation(res.data.reservation);
+      setVue('paiement');
+    } catch (err) {
+      alert(err.response?.data?.error || 'Erreur lors de la reservation');
+    }
+  };
+
+  const payer = async () => {
+    if (!reservation) { alert('Aucune reservation'); return; }
+    setPaiementEnCours(true);
+    try {
+      const token = localStorage.getItem('token');
+      await axios.post(
+        `${API_URL}/api/paiements`,
+        { reservation_id: reservation.id, methode: methodePaiement, telephone_payeur: telephonePayeur },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setVue('confirmation');
+    } catch (err) {
+      alert(err.response?.data?.error || 'Erreur lors du paiement');
+    } finally {
+      setPaiementEnCours(false);
+    }
+  };
+
+  if (!user) {
+    return (
+      <div style={styles.container}>
+        <div style={styles.loginBox}>
+          <h1 style={styles.logo}>Gasy Trip</h1>
+          <p style={styles.slogan}>Connectez-vous pour reserver</p>
+          <label style={styles.label}>Telephone</label>
+          <input style={styles.input} value={telephone} onChange={(e) => setTelephone(e.target.value)} />
+          <label style={styles.label}>Mot de passe</label>
+          <input style={styles.input} type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <button style={styles.button} onClick={connecter}>Se connecter</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={styles.container}>
+      <div style={styles.topBar}>
+        <span>Connecte : {user.nom}</span>
+        <button style={styles.logoutBtn} onClick={deconnecter}>Deconnexion</button>
+      </div>
+
+      {vue === 'accueil' && (
+        <>
+          <header style={styles.header}>
+            <h1 style={styles.logo}>Gasy Trip</h1>
+            <p style={styles.slogan}>Voyagez malgache, voyagez facile</p>
+          </header>
+          <div style={styles.searchBox}>
+            <label style={styles.label}>Ville de depart</label>
+            <input style={styles.input} value={depart} onChange={(e) => setDepart(e.target.value)} />
+            <label style={styles.label}>Ville d'arrivee</label>
+            <input style={styles.input} value={arrivee} onChange={(e) => setArrivee(e.target.value)} />
+            <button style={styles.button} onClick={rechercher} disabled={loading}>
+              {loading ? 'Recherche...' : 'Rechercher un trajet'}
+            </button>
+          </div>
+          {error && <p style={styles.error}>{error}</p>}
+          {trajets.length > 0 && (
+            <div style={styles.results}>
+              <h2 style={styles.resultsTitle}>{trajets.length} trajet(s) trouve(s)</h2>
+              {trajets.map((t) => (
+                <div key={t.trajet_id} style={styles.card}>
+                  <div style={styles.cardHeader}>
+                    <span style={styles.cooperative}>{t.cooperative}</span>
+                    <span style={styles.classe}>{t.classe}</span>
+                  </div>
+                  <h3 style={styles.route}>{t.ville_depart} vers {t.ville_arrivee}</h3>
+                  <p style={styles.info}>{t.vehicule} - {new Date(t.date_heure_depart).toLocaleString('fr-FR')}</p>
+                  <div style={styles.cardFooter}>
+                    <span style={styles.prix}>{Number(t.prix).toLocaleString('fr-FR')} Ar</span>
+                    <span style={styles.places}>{t.places_disponibles} places</span>
+                    <button style={styles.reserveBtn} onClick={() => { setTrajetSelectionne(t); setPlaceSelectionnee(null); setVue('reservation'); }}>Reserver</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {!loading && trajets.length === 0 && !error && (
+            <p style={styles.empty}>Aucun trajet affiche. Lance une recherche !</p>
+          )}
+        </>
+      )}
+
+      {vue === 'reservation' && trajetSelectionne && (
+        <>
+          <button style={styles.backBtn} onClick={() => setVue('accueil')}>Retour</button>
+          <h2 style={styles.title}>Choisir ma place</h2>
+          <div style={styles.recap}>
+            <p><strong>{trajetSelectionne.cooperative}</strong> - {trajetSelectionne.vehicule}</p>
+            <p>{trajetSelectionne.ville_depart} vers {trajetSelectionne.ville_arrivee}</p>
+            <p style={styles.prixBig}>{Number(trajetSelectionne.prix).toLocaleString('fr-FR')} Ar</p>
+          </div>
+          <div style={styles.seatGrid}>
+            {Array.from({ length: 28 }, (_, i) => i + 1).map((num) => {
+              const place = `${num}`;
+              const occupee = placesOccupees.includes(place);
+              const selectionnee = placeSelectionnee === place;
+              return (
+                <button key={place} disabled={occupee} onClick={() => setPlaceSelectionnee(place)}
+                  style={{ ...styles.seat, backgroundColor: occupee ? '#ccc' : selectionnee ? '#F57C00' : 'white', color: occupee ? '#999' : selectionnee ? 'white' : '#333' }}>
+                  {place}
+                </button>
+              );
+            })}
+          </div>
+          <button style={styles.button} onClick={confirmerReservation} disabled={!placeSelectionnee}>
+            {placeSelectionnee ? `Confirmer la place ${placeSelectionnee}` : 'Choisis une place'}
+          </button>
+        </>
+      )}
+
+      {vue === 'paiement' && reservation && (
+        <>
+          <h2 style={styles.title}>Paiement</h2>
+          <div style={styles.recap}>
+            <p><strong>{trajetSelectionne.cooperative}</strong> - {trajetSelectionne.vehicule}</p>
+            <p>{trajetSelectionne.ville_depart} vers {trajetSelectionne.ville_arrivee}</p>
+            <p>Place : <strong>{reservation.numero_place}</strong></p>
+            <p style={styles.prixBig}>{Number(reservation.montant_total).toLocaleString('fr-FR')} Ar</p>
+          </div>
+          <div style={styles.searchBox}>
+            <label style={styles.label}>Mode de paiement</label>
+            <select style={styles.input} value={methodePaiement} onChange={(e) => setMethodePaiement(e.target.value)}>
+              <option value="mvola">MVola</option>
+              <option value="orange_money">Orange Money</option>
+              <option value="airtel_money">Airtel Money</option>
+            </select>
+            <label style={styles.label}>Numero de telephone</label>
+            <input style={styles.input} value={telephonePayeur} onChange={(e) => setTelephonePayeur(e.target.value)} />
+            <button style={styles.button} onClick={payer} disabled={paiementEnCours}>
+              {paiementEnCours ? 'Paiement en cours...' : `Payer ${Number(reservation.montant_total).toLocaleString('fr-FR')} Ar`}
+            </button>
+          </div>
+        </>
+      )}
+
+      {vue === 'confirmation' && reservation && (
+        <>
+          <h2 style={styles.title}>Reservation confirmee !</h2>
+          <div style={styles.ticket}>
+            <p style={styles.code}>{reservation.code_reservation}</p>
+            <p>Place : <strong>{reservation.numero_place}</strong></p>
+            <p>Montant : <strong>{Number(reservation.montant_total).toLocaleString('fr-FR')} Ar</strong></p>
+            <p>Statut : <strong style={{ color: '#1B5E20' }}>Payee et confirmee</strong></p>
+            <p style={styles.small}>Presentez ce code a la gare 30 minutes avant le depart.</p>
+          </div>
+          <button style={styles.button} onClick={() => setVue('accueil')}>Retour a l'accueil</button>
+        </>
+      )}
+    </div>
+  );
+}
+
+const styles = {
+  container: { maxWidth: '600px', margin: '0 auto', padding: '20px', fontFamily: 'Poppins, sans-serif', backgroundColor: '#FAFAFA', minHeight: '100vh' },
+  loginBox: { backgroundColor: 'white', padding: '30px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)', maxWidth: '400px', margin: '50px auto' },
+  topBar: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', fontSize: '14px', color: '#333' },
+  logoutBtn: { backgroundColor: '#C62828', color: 'white', border: 'none', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' },
+  header: { textAlign: 'center', marginBottom: '30px' },
+  logo: { fontSize: '36px', color: '#1B5E20', margin: 0 },
+  slogan: { color: '#666', marginTop: '5px' },
+  searchBox: { backgroundColor: 'white', padding: '20px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)', marginBottom: '20px' },
+  label: { display: 'block', marginTop: '10px', marginBottom: '5px', fontWeight: '600', color: '#333' },
+  input: { width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #ddd', fontSize: '16px', boxSizing: 'border-box' },
+  button: { width: '100%', marginTop: '20px', padding: '14px', backgroundColor: '#F57C00', color: 'white', border: 'none', borderRadius: '8px', fontSize: '16px', fontWeight: 'bold', cursor: 'pointer' },
+  results: { marginTop: '20px' },
+  resultsTitle: { color: '#333', marginBottom: '15px' },
+  card: { backgroundColor: 'white', padding: '15px', borderRadius: '12px', marginBottom: '12px', boxShadow: '0 2px 6px rgba(0,0,0,0.08)' },
+  cardHeader: { display: 'flex', justifyContent: 'space-between', marginBottom: '8px' },
+  cooperative: { backgroundColor: '#1B5E20', color: 'white', padding: '4px 10px', borderRadius: '20px', fontSize: '12px', fontWeight: 'bold' },
+  classe: { backgroundColor: '#F57C00', color: 'white', padding: '4px 10px', borderRadius: '20px', fontSize: '12px' },
+  route: { margin: '8px 0', color: '#1B5E20' },
+  info: { color: '#666', fontSize: '14px', margin: '5px 0' },
+  cardFooter: { display: 'flex', justifyContent: 'space-between', marginTop: '10px', alignItems: 'center', gap: '10px' },
+  prix: { fontSize: '20px', fontWeight: 'bold', color: '#F57C00' },
+  places: { color: '#666', fontSize: '14px' },
+  reserveBtn: { backgroundColor: '#1B5E20', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '6px', fontSize: '14px', fontWeight: 'bold', cursor: 'pointer' },
+  error: { color: 'red', textAlign: 'center' },
+  empty: { textAlign: 'center', color: '#999', marginTop: '30px' },
+  backBtn: { background: 'none', border: 'none', color: '#1B5E20', fontSize: '16px', cursor: 'pointer', marginBottom: '10px', padding: 0 },
+  title: { color: '#1B5E20', marginBottom: '15px' },
+  recap: { backgroundColor: 'white', padding: '15px', borderRadius: '12px', marginBottom: '20px', boxShadow: '0 2px 6px rgba(0,0,0,0.08)' },
+  prixBig: { fontSize: '20px', fontWeight: 'bold', color: '#F57C00', marginTop: '5px' },
+  seatGrid: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px', marginBottom: '20px' },
+  seat: { aspectRatio: '1', border: '2px solid #ddd', borderRadius: '8px', fontSize: '16px', fontWeight: 'bold' },
+  ticket: { backgroundColor: 'white', padding: '25px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)', textAlign: 'center', marginBottom: '20px' },
+  code: { fontSize: '28px', fontWeight: 'bold', color: '#1B5E20', letterSpacing: '3px', fontFamily: 'monospace', margin: '10px 0' },
+  small: { fontSize: '12px', color: '#666', marginTop: '15px' },
+};
+'@
+Set-Content -Path "C:\Users\asus\gasytrip\web\src\App.jsx" -Value $code -Encoding UTF8
+Write-Host "OK App.jsx ecrit proprement"
