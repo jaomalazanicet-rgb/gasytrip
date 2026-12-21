@@ -1,5 +1,4 @@
-$code = @'
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import axios from 'axios';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
@@ -8,6 +7,8 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [telephone, setTelephone] = useState('');
   const [password, setPassword] = useState('');
+  const [nom, setNom] = useState('');
+  const [mode, setMode] = useState('login');
   const [depart, setDepart] = useState('Antananarivo');
   const [arrivee, setArrivee] = useState('Fianarantsoa');
   const [trajets, setTrajets] = useState([]);
@@ -44,6 +45,19 @@ export default function App() {
       setUser(res.data.user);
     } catch (err) {
       alert(err.response?.data?.error || 'Erreur de connexion');
+    }
+  };
+
+  const inscrire = async () => {
+    if (!nom || !telephone || !password) { alert('Remplis tous les champs'); return; }
+    try {
+      await axios.post(`${API_URL}/api/register`, { nom, telephone, password });
+      alert('Compte cree ! Connecte-toi.');
+      setMode('login');
+      setNom('');
+      setPassword('');
+    } catch (err) {
+      alert(err.response?.data?.error || "Erreur lors de l'inscription");
     }
   };
 
@@ -106,12 +120,36 @@ export default function App() {
       <div style={styles.container}>
         <div style={styles.loginBox}>
           <h1 style={styles.logo}>Gasy Trip</h1>
-          <p style={styles.slogan}>Connectez-vous pour reserver</p>
+          <p style={styles.slogan}>{mode === 'login' ? 'Connectez-vous pour reserver' : 'Creez votre compte'}</p>
+
+          {mode === 'register' && (
+            <>
+              <label style={styles.label}>Nom complet</label>
+              <input style={styles.input} value={nom} onChange={(e) => setNom(e.target.value)} />
+            </>
+          )}
+
           <label style={styles.label}>Telephone</label>
           <input style={styles.input} value={telephone} onChange={(e) => setTelephone(e.target.value)} />
+
           <label style={styles.label}>Mot de passe</label>
           <input style={styles.input} type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          <button style={styles.button} onClick={connecter}>Se connecter</button>
+
+          <button style={styles.button} onClick={mode === 'login' ? connecter : inscrire}>
+            {mode === 'login' ? 'Se connecter' : 'Creer un compte'}
+          </button>
+
+          <p style={{ textAlign: 'center', marginTop: '15px', fontSize: '14px' }}>
+            {mode === 'login' ? (
+              <>Pas encore de compte ?{' '}
+                <span onClick={() => setMode('register')} style={{ color: '#1B5E20', fontWeight: 'bold', cursor: 'pointer' }}>Inscris-toi</span>
+              </>
+            ) : (
+              <>Deja un compte ?{' '}
+                <span onClick={() => setMode('login')} style={{ color: '#1B5E20', fontWeight: 'bold', cursor: 'pointer' }}>Connecte-toi</span>
+              </>
+            )}
+          </p>
         </div>
       </div>
     );
@@ -272,6 +310,3 @@ const styles = {
   code: { fontSize: '28px', fontWeight: 'bold', color: '#1B5E20', letterSpacing: '3px', fontFamily: 'monospace', margin: '10px 0' },
   small: { fontSize: '12px', color: '#666', marginTop: '15px' },
 };
-'@
-Set-Content -Path "C:\Users\asus\gasytrip\web\src\App.jsx" -Value $code -Encoding UTF8
-Write-Host "OK App.jsx ecrit proprement"
