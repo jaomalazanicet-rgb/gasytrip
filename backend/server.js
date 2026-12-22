@@ -24,13 +24,19 @@ app.use(limiter);
 app.use('/api/login', rateLimit({ windowMs: 15 * 60 * 1000, max: 5 }));
 app.use('/api/register', rateLimit({ windowMs: 60 * 60 * 1000, max: 3 }));
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 10000
+});
 pool.on('error', (err) => {
   console.error('Erreur sur un client inactif du pool:', err.message);
 });
 pool.connect()
   .then(() => console.log('Connecte a gasytrip_db'))
   .catch(err => console.error('Erreur DB:', err.message));
+
+console.log('JWT_SECRET present:', !!process.env.JWT_SECRET);
 
 app.get('/', (req, res) => {
   res.json({ message: "Bienvenue sur l'API Gasy Trip" });
