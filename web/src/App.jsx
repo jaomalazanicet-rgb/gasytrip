@@ -22,6 +22,19 @@ export default function App() {
   const [methodePaiement, setMethodePaiement] = useState('mvola');
   const [telephonePayeur, setTelephonePayeur] = useState('');
   const [paiementEnCours, setPaiementEnCours] = useState(false);
+  const [mesReservations, setMesReservations] = useState([]);
+
+  const chargerMesReservations = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await axios.get(`${API_URL}/api/mes-reservations`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setMesReservations(res.data);
+    } catch (err) {
+      alert('Erreur lors du chargement de vos reservations');
+    }
+  };
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -159,7 +172,12 @@ export default function App() {
     <div style={styles.container}>
       <div style={styles.topBar}>
         <span>Connecte : {user.nom}</span>
-        <button style={styles.logoutBtn} onClick={deconnecter}>Deconnexion</button>
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <button style={styles.logoutBtn} onClick={() => { chargerMesReservations(); setVue('mes-reservations'); }}>
+            Mes reservations
+          </button>
+          <button style={styles.logoutBtn} onClick={deconnecter}>Deconnexion</button>
+        </div>
       </div>
 
       {vue === 'accueil' && (
@@ -268,6 +286,32 @@ export default function App() {
             <p style={styles.small}>Presentez ce code a la gare 30 minutes avant le depart.</p>
           </div>
           <button style={styles.button} onClick={() => setVue('accueil')}>Retour a l'accueil</button>
+        </>
+      )}
+
+      {vue === 'mes-reservations' && (
+        <>
+          <button style={styles.backBtn} onClick={() => setVue('accueil')}>Retour</button>
+          <h2 style={styles.title}>Mes reservations</h2>
+          {mesReservations.length === 0 && (
+            <p style={styles.empty}>Vous n'avez aucune reservation.</p>
+          )}
+          {mesReservations.map((r) => (
+            <div key={r.id} style={styles.card}>
+              <div style={styles.cardHeader}>
+                <span style={styles.cooperative}>{r.cooperative}</span>
+                <span style={styles.classe}>{r.classe}</span>
+              </div>
+              <h3 style={styles.route}>{r.ville_depart} vers {r.ville_arrivee}</h3>
+              <p style={styles.info}>{new Date(r.date_heure_depart).toLocaleString('fr-FR')}</p>
+              <p style={styles.info}>Place : <strong>{r.numero_place}</strong></p>
+              <div style={styles.cardFooter}>
+                <span style={styles.prix}>{Number(r.montant_total).toLocaleString('fr-FR')} Ar</span>
+                <span style={styles.places}>{r.statut}</span>
+              </div>
+              <p style={styles.small}>Code : <strong>{r.code_reservation}</strong></p>
+            </div>
+          ))}
         </>
       )}
     </div>
