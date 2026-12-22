@@ -8,6 +8,7 @@ const { rateLimit } = require('express-rate-limit');
 const helmet = require('helmet');
 
 const app = express();
+app.set('trust proxy', 1);
 
 // Sécurité : en-têtes HTTP
 app.use(helmet());
@@ -29,6 +30,9 @@ app.use('/api/login', rateLimit({ windowMs: 15 * 60 * 1000, max: 5 }));
 app.use('/api/register', rateLimit({ windowMs: 60 * 60 * 1000, max: 3 }));
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+pool.on('error', (err, client) => {
+  console.error('Erreur sur un client inactif du pool:', err.message);
+});
 
 pool.connect()
   .then(() => console.log('Connecte a gasytrip_db'))
