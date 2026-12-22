@@ -30,7 +30,7 @@ app.use('/api/login', rateLimit({ windowMs: 15 * 60 * 1000, max: 5 }));
 app.use('/api/register', rateLimit({ windowMs: 60 * 60 * 1000, max: 3 }));
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-pool.on('error', (err, client) => {
+pool.on('error', (err) => {
   console.error('Erreur sur un client inactif du pool:', err.message);
 });
 
