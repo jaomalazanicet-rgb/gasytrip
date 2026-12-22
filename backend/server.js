@@ -236,13 +236,10 @@ app.post('/api/paiements', authenticate, async (req, res) => {
       paiement: { id: paiement.rows[0].id, reference, montant: reservation.montant_total, methode, statut: 'reussi' },
       reservation: { id: reservation_id, code: reservation.code_reservation, statut: 'confirmee' }
     });
-  } catch (err) {
-    await client.query('ROLLBACK');
-    res.status(400).json({ error: err.message });
-  } finally {
-    client.release();
+    } catch (err) {
+    console.error('Erreur login:', err.message);
+    res.status(500).json({ error: 'Erreur serveur' });
   }
-});
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
