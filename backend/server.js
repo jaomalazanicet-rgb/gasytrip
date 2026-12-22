@@ -10,18 +10,13 @@ const helmet = require('helmet');
 const app = express();
 app.set('trust proxy', 1);
 
-// Sécurité : en-têtes HTTP
 app.use(helmet());
-
-// Sécurité : CORS restreint
 app.use(cors({
   origin: [
     'http://localhost:5173',
     'https://gasytrip-tqyy.vercel.app'
   ]
 }));
-
-// Sécurité : limite taille JSON
 app.use(express.json({ limit: '10kb' }));
 
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 100 });
@@ -33,7 +28,6 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 pool.on('error', (err) => {
   console.error('Erreur sur un client inactif du pool:', err.message);
 });
-
 pool.connect()
   .then(() => console.log('Connecte a gasytrip_db'))
   .catch(err => console.error('Erreur DB:', err.message));
@@ -131,6 +125,7 @@ app.post('/api/login', async (req, res) => {
       user: { id: user.id, nom: user.nom, telephone: user.telephone, role: user.role }
     });
   } catch (err) {
+    console.error('Erreur login:', err.message);
     res.status(500).json({ error: 'Erreur serveur' });
   }
 });
@@ -236,10 +231,13 @@ app.post('/api/paiements', authenticate, async (req, res) => {
       paiement: { id: paiement.rows[0].id, reference, montant: reservation.montant_total, methode, statut: 'reussi' },
       reservation: { id: reservation_id, code: reservation.code_reservation, statut: 'confirmee' }
     });
-    } catch (err) {
-    console.error('Erreur login:', err.message);
-    res.status(500).json({ error: 'Erreur serveur' });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    res.status(400).json({ error: err.message });
+  } finally {
+    client.release();
   }
+});
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
