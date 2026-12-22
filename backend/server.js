@@ -244,6 +244,42 @@ app.post('/api/paiements', authenticate, async (req, res) => {
     client.release();
   }
 });
+// ============================================================
+// MES RÉSERVATIONS
+// ============================================================
+app.get('/api/mes-reservations', authenticate, async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT 
+        r.id,
+        r.code_reservation,
+        r.numero_place,
+        r.statut,
+        r.montant_total,
+        r.created_at,
+        t.date_heure_depart,
+        t.prix,
+        ld.nom AS ville_depart,
+        la.nom AS ville_arrivee,
+        c.nom AS cooperative,
+        v.marque || ' ' || v.modele AS vehicule,
+        v.classe
+      FROM reservations r
+      JOIN trajets t ON r.trajet_id = t.id
+      JOIN axes a ON t.axe_id = a.id
+      JOIN cooperatives c ON a.cooperative_id = c.id
+      JOIN localites ld ON a.localite_depart_id = ld.id
+      JOIN localites la ON a.localite_arrivee_id = la.id
+      JOIN vehicules v ON t.vehicule_id = v.id
+      WHERE r.user_id = $1
+      ORDER BY r.created_at DESC
+    `, [req.user.id]);
+    res.json(result.rows);
+  } catch (err) {
+    console.error('Erreur mes-reservations:', err.message);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
