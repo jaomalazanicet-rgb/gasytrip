@@ -1,6 +1,7 @@
 ﻿import { useState, useEffect } from 'react';
 import axios from 'axios';
 import Legal from './Legal.jsx';
+import Admin from './Admin.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -25,6 +26,7 @@ export default function App() {
   const [paiementEnCours, setPaiementEnCours] = useState(false);
   const [mesReservations, setMesReservations] = useState([]);
   const [showLegal, setShowLegal] = useState(false);
+  const [showAdmin, setShowAdmin] = useState(false);
 
   const chargerMesReservations = async () => {
     try {
@@ -132,6 +134,9 @@ export default function App() {
 if (showLegal) {
   return <Legal onBack={() => setShowLegal(false)} />;
 }
+if (showAdmin) {
+  return <Admin onBack={() => setShowAdmin(false)} />;
+}
   if (!user) {
     return (
       <div style={styles.container}>
@@ -184,12 +189,17 @@ if (showLegal) {
 
   return (
     <div style={styles.container}>
-      <div style={styles.topBar}>
+            <div style={styles.topBar}>
         <span>Connecte : {user.nom}</span>
         <div style={{ display: 'flex', gap: '10px' }}>
           <button style={styles.logoutBtn} onClick={() => { chargerMesReservations(); setVue('mes-reservations'); }}>
             Mes reservations
           </button>
+          {user.role === 'agent' && (
+            <button style={styles.logoutBtn} onClick={() => setShowAdmin(true)}>
+              Dashboard
+            </button>
+          )}
           <button style={styles.logoutBtn} onClick={deconnecter}>Deconnexion</button>
         </div>
       </div>

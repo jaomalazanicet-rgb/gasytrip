@@ -150,6 +150,33 @@ function authenticate(req, res, next) {
   }
 }
 
+app.get('/api/mes-reservations', authenticate, async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT 
+        r.id, r.code_reservation, r.numero_place, r.statut,
+        r.montant_total, r.created_at,
+        t.date_heure_depart, t.prix,
+        ld.nom AS ville_depart, la.nom AS ville_arrivee,
+        c.nom AS cooperative,
+        v.marque || ' ' || v.modele AS vehicule, v.classe
+      FROM reservations r
+      JOIN trajets t ON r.trajet_id = t.id
+      JOIN axes a ON t.axe_id = a.id
+      JOIN cooperatives c ON a.cooperative_id = c.id
+      JOIN localites ld ON a.localite_depart_id = ld.id
+      JOIN localites la ON a.localite_arrivee_id = la.id
+      JOIN vehicules v ON t.vehicule_id = v.id
+      WHERE r.user_id = $1
+      ORDER BY r.created_at DESC
+    `, [req.user.id]);
+    res.json(result.rows);
+  } catch (err) {
+    console.error('Erreur mes-reservations:', err.message);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
 app.post('/api/reservations', authenticate, async (req, res) => {
   const { trajet_id, numero_place } = req.body;
   if (!trajet_id || !numero_place) {
@@ -244,39 +271,83 @@ app.post('/api/paiements', authenticate, async (req, res) => {
     client.release();
   }
 });
-// ============================================================
-// MES RÉSERVATIONS
-// ============================================================
-app.get('/api/mes-reservations', authenticate, async (req, res) => {
+
+function requireAgent(req, res, next) {
+  if (!req.user || req.user.role !== 'agent') {
+    return res.status(403).json({ error: 'Acces reserve aux agents de cooperative' });
+  }
+  next();
+}
+
+app.get('/api/admin/reservations', authenticate, requireAgent, async (req, res) => {
   try {
+    const agent = await pool.query('SELECT cooperative_id FROM users WHERE id = $1', [req.user.id]);
+    const cooperativeId = agent.rows[0]?.cooperative_id;
+    if (!cooperativeId) {
+      return res.status(403).json({ error: 'Aucune cooperative associee a cet agent' });
+    }
     const result = await pool.query(`
       SELECT 
-        r.id,
-        r.code_reservation,
-        r.numero_place,
-        r.statut,
-        r.montant_total,
-        r.created_at,
+        r.id, r.code_reservation, r.numero_place, r.statut,
+        r.montant_total, r.created_at,
+        u.nom AS passager_nom, u.telephone AS passager_tel,
         t.date_heure_depart,
-        t.prix,
-        ld.nom AS ville_depart,
-        la.nom AS ville_arrivee,
-        c.nom AS cooperative,
-        v.marque || ' ' || v.modele AS vehicule,
-        v.classe
+        ld.nom AS ville_depart, la.nom AS ville_arrivee,
+        v.marque || ' ' || v.modele AS vehicule, v.classe
       FROM reservations r
+      JOIN users u ON r.user_id = u.id
       JOIN trajets t ON r.trajet_id = t.id
       JOIN axes a ON t.axe_id = a.id
-      JOIN cooperatives c ON a.cooperative_id = c.id
       JOIN localites ld ON a.localite_depart_id = ld.id
       JOIN localites la ON a.localite_arrivee_id = la.id
       JOIN vehicules v ON t.vehicule_id = v.id
-      WHERE r.user_id = $1
-      ORDER BY r.created_at DESC
-    `, [req.user.id]);
+      WHERE a.cooperative_id = $1
+      ORDER BY t.date_heure_depart ASC, r.created_at DESC
+    `, [cooperativeId]);
     res.json(result.rows);
   } catch (err) {
-    console.error('Erreur mes-reservations:', err.message);
+    console.error('Erreur admin reservations:', err.message);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+app.get('/api/admin/statistiques', authenticate, requireAgent, async (req, res) => {
+  try {
+    const agent = await pool.query('SELECT cooperative_id FROM users WHERE id = $1', [req.user.id]);
+    const cooperativeId = agent.rows[0]?.cooperative_id;
+    if (!cooperativeId) {
+      return res.status(403).json({ error: 'Aucune cooperative associee a cet agent' });
+    }
+    const result = await pool.query(`
+      SELECT
+        COUNT(*) FILTER (WHERE r.statut = 'confirmee') AS reservations_confirmees,
+        COUNT(*) FILTER (WHERE r.statut = 'en_attente') AS reservations_en_attente,
+        COALESCE(SUM(r.montant_total) FILTER (WHERE r.statut = 'confirmee'), 0) AS chiffre_affaires
+      FROM reservations r
+      JOIN trajets t ON r.trajet_id = t.id
+      JOIN axes a ON t.axe_id = a.id
+      WHERE a.cooperative_id = $1
+        AND DATE(t.date_heure_depart) = CURRENT_DATE
+    `, [cooperativeId]);
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error('Erreur admin stats:', err.message);
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+app.patch('/api/admin/reservations/:id/embarquer', authenticate, requireAgent, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `UPDATE reservations SET statut = 'embarquee' WHERE id = $1 RETURNING *`,
+      [req.params.id]
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Reservation introuvable' });
+    }
+    res.json({ success: true, reservation: result.rows[0] });
+  } catch (err) {
+    console.error('Erreur admin embarquer:', err.message);
     res.status(500).json({ error: 'Erreur serveur' });
   }
 });
