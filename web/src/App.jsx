@@ -1,5 +1,6 @@
 ﻿import { useState, useEffect } from 'react';
 import axios from 'axios';
+import Legal from './Legal.jsx';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -23,6 +24,7 @@ export default function App() {
   const [telephonePayeur, setTelephonePayeur] = useState('');
   const [paiementEnCours, setPaiementEnCours] = useState(false);
   const [mesReservations, setMesReservations] = useState([]);
+  const [showLegal, setShowLegal] = useState(false);
 
   const chargerMesReservations = async () => {
     try {
@@ -127,7 +129,9 @@ export default function App() {
       setPaiementEnCours(false);
     }
   };
-
+if (showLegal) {
+  return <Legal onBack={() => setShowLegal(false)} />;
+}
   if (!user) {
     return (
       <div style={styles.container}>
@@ -163,6 +167,16 @@ export default function App() {
               </>
             )}
           </p>
+        <p style={{ textAlign: 'center', marginTop: '20px', fontSize: '11px', color: '#999' }}>
+          En continuant, vous acceptez nos{' '}
+          <span onClick={() => setShowLegal(true)} style={{ color: '#1B5E20', cursor: 'pointer', textDecoration: 'underline' }}>
+            Conditions d'utilisation
+          </span>{' '}
+          et notre{' '}
+          <span onClick={() => setShowLegal(true)} style={{ color: '#1B5E20', cursor: 'pointer', textDecoration: 'underline' }}>
+            Politique de confidentialité
+          </span>.
+        </p>
         </div>
       </div>
     );
