@@ -49,7 +49,11 @@ export default function Legal({ onBack }) {
           <p>Les présentes conditions sont régies par le droit malgache. Tout litige sera soumis aux tribunaux compétents d'Antananarivo.</p>
 
           <h2 style={styles.h2}>8. Contact</h2>
-          <p>Pour toute question, écrivez-nous à : <strong>gasytrip.contact@gmail.com</strong></p>
+          <p>Pour toute question, contactez-nous :</p>
+<ul style={styles.list}>
+  <li>Email : <strong>gasytrip.contact@gmail.com</strong></li>
+  <li>Téléphone : <strong>+261 32 71 333 10</strong></li>
+</ul>
         </div>
       )}
 
@@ -106,7 +110,11 @@ export default function Legal({ onBack }) {
           <p>Nous utilisons uniquement des cookies techniques nécessaires au fonctionnement de l'application (session, authentification). Aucun cookie publicitaire n'est utilisé.</p>
 
           <h2 style={styles.h2}>8. Contact</h2>
-          <p>Pour toute question sur la protection de vos données : <strong>gasytrip.contact@gmail.com</strong></p>
+          <p>Pour toute question sur la protection de vos données :</p>
+<ul style={styles.list}>
+  <li>Email : <strong>gasytrip.contact@gmail.com</strong></li>
+  <li>Téléphone : <strong>+261 32 71 333 10</strong></li>
+</ul>
         </div>
       )}
     </div>
