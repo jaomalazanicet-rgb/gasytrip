@@ -131,12 +131,14 @@ export default function App() {
       setPaiementEnCours(false);
     }
   };
-if (showLegal) {
-  return <Legal onBack={() => setShowLegal(false)} />;
-}
-if (showAdmin) {
-  return <Admin onBack={() => setShowAdmin(false)} />;
-}
+
+  if (showLegal) {
+    return <Legal onBack={() => setShowLegal(false)} />;
+  }
+  if (showAdmin) {
+    return <Admin onBack={() => setShowAdmin(false)} />;
+  }
+
   if (!user) {
     return (
       <div style={styles.container}>
@@ -172,16 +174,17 @@ if (showAdmin) {
               </>
             )}
           </p>
-        <p style={{ textAlign: 'center', marginTop: '20px', fontSize: '11px', color: '#999' }}>
-          En continuant, vous acceptez nos{' '}
-          <span onClick={() => setShowLegal(true)} style={{ color: '#1B5E20', cursor: 'pointer', textDecoration: 'underline' }}>
-            Conditions d'utilisation
-          </span>{' '}
-          et notre{' '}
-          <span onClick={() => setShowLegal(true)} style={{ color: '#1B5E20', cursor: 'pointer', textDecoration: 'underline' }}>
-            Politique de confidentialité
-          </span>.
-        </p>
+
+          <p style={{ textAlign: 'center', marginTop: '20px', fontSize: '11px', color: '#999' }}>
+            En continuant, vous acceptez nos{' '}
+            <span onClick={() => setShowLegal(true)} style={{ color: '#1B5E20', cursor: 'pointer', textDecoration: 'underline' }}>
+              Conditions d'utilisation
+            </span>{' '}
+            et notre{' '}
+            <span onClick={() => setShowLegal(true)} style={{ color: '#1B5E20', cursor: 'pointer', textDecoration: 'underline' }}>
+              Politique de confidentialite
+            </span>.
+          </p>
         </div>
       </div>
     );
@@ -189,7 +192,7 @@ if (showAdmin) {
 
   return (
     <div style={styles.container}>
-            <div style={styles.topBar}>
+      <div style={styles.topBar}>
         <span>Connecte : {user.nom}</span>
         <div style={{ display: 'flex', gap: '10px' }}>
           <button style={styles.logoutBtn} onClick={() => { chargerMesReservations(); setVue('mes-reservations'); }}>
@@ -255,19 +258,44 @@ if (showAdmin) {
             <p>{trajetSelectionne.ville_depart} vers {trajetSelectionne.ville_arrivee}</p>
             <p style={styles.prixBig}>{Number(trajetSelectionne.prix).toLocaleString('fr-FR')} Ar</p>
           </div>
-          <div style={styles.seatGrid}>
-            {Array.from({ length: 28 }, (_, i) => i + 1).map((num) => {
-              const place = `${num}`;
-              const occupee = placesOccupees.includes(place);
-              const selectionnee = placeSelectionnee === place;
-              return (
-                <button key={place} disabled={occupee} onClick={() => setPlaceSelectionnee(place)}
-                  style={{ ...styles.seat, backgroundColor: occupee ? '#ccc' : selectionnee ? '#F57C00' : 'white', color: occupee ? '#999' : selectionnee ? 'white' : '#333' }}>
-                  {place}
-                </button>
-              );
-            })}
+
+          <div style={styles.busLayout}>
+            <div style={styles.driverRow}>
+              <span style={styles.driverLabel}>Chauffeur</span>
+            </div>
+
+            <div style={styles.seatRow}>
+              {[1, 2, 3].map((num) => {
+                const place = `${num}`;
+                const occupee = placesOccupees.includes(place);
+                const selectionnee = placeSelectionnee === place;
+                return (
+                  <button key={place} disabled={occupee} onClick={() => setPlaceSelectionnee(place)}
+                    style={{ ...styles.seat, backgroundColor: occupee ? '#ccc' : selectionnee ? '#F57C00' : 'white', color: occupee ? '#999' : selectionnee ? 'white' : '#333' }}>
+                    {place}
+                  </button>
+                );
+              })}
+            </div>
+
+            {[4, 8, 12, 16, 20, 24].map((start) => (
+              <div key={start} style={styles.seatRow}>
+                {[0, 1, 2, 3].map((offset) => {
+                  const num = start + offset;
+                  const place = `${num}`;
+                  const occupee = placesOccupees.includes(place);
+                  const selectionnee = placeSelectionnee === place;
+                  return (
+                    <button key={place} disabled={occupee} onClick={() => setPlaceSelectionnee(place)}
+                      style={{ ...styles.seat, backgroundColor: occupee ? '#ccc' : selectionnee ? '#F57C00' : 'white', color: occupee ? '#999' : selectionnee ? 'white' : '#333' }}>
+                      {place}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
           </div>
+
           <button style={styles.button} onClick={confirmerReservation} disabled={!placeSelectionnee}>
             {placeSelectionnee ? `Confirmer la place ${placeSelectionnee}` : 'Choisis une place'}
           </button>
@@ -372,8 +400,11 @@ const styles = {
   title: { color: '#1B5E20', marginBottom: '15px' },
   recap: { backgroundColor: 'white', padding: '15px', borderRadius: '12px', marginBottom: '20px', boxShadow: '0 2px 6px rgba(0,0,0,0.08)' },
   prixBig: { fontSize: '20px', fontWeight: 'bold', color: '#F57C00', marginTop: '5px' },
-  seatGrid: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px', marginBottom: '20px' },
-  seat: { aspectRatio: '1', border: '2px solid #ddd', borderRadius: '8px', fontSize: '16px', fontWeight: 'bold' },
+  busLayout: { backgroundColor: 'white', padding: '20px', borderRadius: '12px', marginBottom: '20px', boxShadow: '0 2px 6px rgba(0,0,0,0.08)' },
+  driverRow: { textAlign: 'center', marginBottom: '10px' },
+  driverLabel: { fontSize: '14px', color: '#666', fontWeight: 'bold' },
+  seatRow: { display: 'flex', justifyContent: 'center', gap: '10px', marginBottom: '10px' },
+  seat: { width: '50px', height: '50px', border: '2px solid #ddd', borderRadius: '8px', fontSize: '16px', fontWeight: 'bold' },
   ticket: { backgroundColor: 'white', padding: '25px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)', textAlign: 'center', marginBottom: '20px' },
   code: { fontSize: '28px', fontWeight: 'bold', color: '#1B5E20', letterSpacing: '3px', fontFamily: 'monospace', margin: '10px 0' },
   small: { fontSize: '12px', color: '#666', marginTop: '15px' },
