@@ -143,7 +143,7 @@ export default function App() {
     return (
       <div style={styles.container}>
         <div style={styles.loginBox}>
-          <h1 style={styles.logo}>Gasy Trip</h1>
+          <img src="/logo.png" alt="Gasy Trip" style={styles.logoImg} />
           <p style={styles.slogan}>{mode === 'login' ? 'Connectez-vous pour reserver' : 'Creez votre compte'}</p>
 
           {mode === 'register' && (
@@ -193,24 +193,29 @@ export default function App() {
   return (
     <div style={styles.container}>
       <div style={styles.topBar}>
-        <span>Connecte : {user.nom}</span>
-        <div style={{ display: 'flex', gap: '10px' }}>
-          <button style={styles.logoutBtn} onClick={() => { chargerMesReservations(); setVue('mes-reservations'); }}>
-            Mes reservations
-          </button>
-          {user.role === 'agent' && (
-            <button style={styles.logoutBtn} onClick={() => setShowAdmin(true)}>
-              Dashboard
-            </button>
-          )}
-          <button style={styles.logoutBtn} onClick={deconnecter}>Deconnexion</button>
-        </div>
-      </div>
+  <div style={styles.topBarLeft}>
+    <img src="/logo.png" alt="Gasy Trip" style={styles.topLogo} />
+    <span style={styles.topUser}>👤 {user.nom}</span>
+  </div>
+  <div style={styles.topBarRight}>
+    <button style={styles.navBtn} onClick={() => { chargerMesReservations(); setVue('mes-reservations'); }}>
+      Mes réservations
+    </button>
+    {user.role === 'agent' && (
+      <button style={styles.navBtn} onClick={() => setShowAdmin(true)}>
+        Dashboard
+      </button>
+    )}
+    <button style={styles.logoutBtn} onClick={deconnecter}>
+      Déconnexion
+    </button>
+  </div>
+</div>
 
       {vue === 'accueil' && (
         <>
           <header style={styles.header}>
-            <h1 style={styles.logo}>Gasy Trip</h1>
+            <img src="/logo.png" alt="Gasy Trip" style={styles.logoImg} />
             <p style={styles.slogan}>Voyagez malgache, voyagez facile</p>
           </header>
           <div style={styles.searchBox}>
@@ -373,8 +378,13 @@ export default function App() {
 const styles = {
   container: { maxWidth: '600px', margin: '0 auto', padding: '20px', fontFamily: 'Poppins, sans-serif', backgroundColor: '#FAFAFA', minHeight: '100vh' },
   loginBox: { backgroundColor: 'white', padding: '30px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)', maxWidth: '400px', margin: '50px auto' },
-  topBar: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', fontSize: '14px', color: '#333' },
-  logoutBtn: { backgroundColor: '#C62828', color: 'white', border: 'none', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '12px' },
+  topBar: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px', padding: '15px 0', borderBottom: '1px solid #eee', flexWrap: 'wrap', gap: '10px' },
+  topBarLeft: { display: 'flex', alignItems: 'center', gap: '15px' },
+  topLogo: { height: '50px', width: 'auto' },
+  topUser: { fontSize: '14px', color: '#333', fontWeight: '600' },
+  topBarRight: { display: 'flex', alignItems: 'center', gap: '10px' },
+  navBtn: { backgroundColor: 'transparent', color: '#1B5E20', border: '1px solid #1B5E20', padding: '8px 14px', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '600' },
+  logoutBtn: { backgroundColor: '#C62828', color: 'white', border: 'none', padding: '8px 14px', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '600' },
   header: { textAlign: 'center', marginBottom: '30px' },
   logo: { fontSize: '36px', color: '#1B5E20', margin: 0 },
   slogan: { color: '#666', marginTop: '5px' },
@@ -407,5 +417,5 @@ const styles = {
   seat: { width: '50px', height: '50px', border: '2px solid #ddd', borderRadius: '8px', fontSize: '16px', fontWeight: 'bold' },
   ticket: { backgroundColor: 'white', padding: '25px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)', textAlign: 'center', marginBottom: '20px' },
   code: { fontSize: '28px', fontWeight: 'bold', color: '#1B5E20', letterSpacing: '3px', fontFamily: 'monospace', margin: '10px 0' },
-  small: { fontSize: '12px', color: '#666', marginTop: '15px' },
+  small: { fontSize: '12px', color: '#666', marginTop: '15px' },  logoImg: { width: '200px', height: 'auto', display: 'block', margin: '0 auto 15px' },
 };
