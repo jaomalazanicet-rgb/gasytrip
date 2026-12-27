@@ -43,7 +43,7 @@ app.get('/', (req, res) => {
 });
 
 app.get('/api/trajets', async (req, res) => {
-  const { depart, arrivee } = req.query;
+  const { depart, arrivee, date } = req.query;
   try {
     const result = await pool.query(`
       SELECT t.id AS trajet_id, c.nom AS cooperative,
@@ -58,10 +58,11 @@ app.get('/api/trajets', async (req, res) => {
       JOIN vehicules v ON t.vehicule_id = v.id
       WHERE ($1::text IS NULL OR ld.nom ILIKE '%' || $1 || '%')
         AND ($2::text IS NULL OR la.nom ILIKE '%' || $2 || '%')
+        AND ($3::date IS NULL OR DATE(t.date_heure_depart) = $3::date)
         AND t.places_disponibles > 0
         AND t.statut = 'programme'
       ORDER BY t.date_heure_depart
-    `, [depart || null, arrivee || null]);
+    `, [depart || null, arrivee || null, date || null]);
     res.json(result.rows);
   } catch (err) {
     res.status(500).json({ error: 'Erreur serveur' });
