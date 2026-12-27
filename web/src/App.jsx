@@ -219,7 +219,7 @@ export default function App() {
         <>
           <header style={styles.header}>
             <img src="/logo.png" alt="Gasy Trip" style={styles.logoImg} />
-            <p style={styles.slogan}>Voyagez malgache, voyagez facile</p>
+            <p style={styles.slogan}>Réservez votre place depuis chez vous</p>
           </header>
           <div style={styles.searchBox}>
   <label style={styles.label}>Ville de depart</label>
