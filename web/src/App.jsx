@@ -9,6 +9,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [telephone, setTelephone] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [nom, setNom] = useState('');
   const [mode, setMode] = useState('login');
   const [depart, setDepart] = useState('Antananarivo');
@@ -19,7 +20,6 @@ export default function App() {
   const [error, setError] = useState(null);
   const [vue, setVue] = useState('accueil');
   const [trajetSelectionne, setTrajetSelectionne] = useState(null);
-  const [placeSelectionnee, setPlaceSelectionnee] = useState(null);
   const [placesOccupees, setPlacesOccupees] = useState([]);
   const [reservation, setReservation] = useState(null);
   const [methodePaiement, setMethodePaiement] = useState('mvola');
@@ -142,7 +142,7 @@ export default function App() {
     return <Admin onBack={() => setShowAdmin(false)} />;
   }
 
-  if (!user) {
+    if (!user) {
     return (
       <div style={styles.container}>
         <div style={styles.loginBox}>
@@ -160,7 +160,32 @@ export default function App() {
           <input style={styles.input} value={telephone} onChange={(e) => setTelephone(e.target.value)} />
 
           <label style={styles.label}>Mot de passe</label>
-          <input style={styles.input} type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <div style={styles.passwordWrapper}>
+            <input
+              style={styles.passwordInput}
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <button
+              type="button"
+              style={styles.eyeBtn}
+              onClick={() => setShowPassword(!showPassword)}
+            >
+              {showPassword ? '🙈' : '👁️'}
+            </button>
+          </div>
+
+          {mode === 'login' && (
+            <p style={{ textAlign: 'right', marginTop: '5px' }}>
+              <span
+                onClick={() => setMode('forgot')}
+                style={{ color: '#1B5E20', fontSize: '13px', cursor: 'pointer', textDecoration: 'underline' }}
+              >
+                Mot de passe oublié ?
+              </span>
+            </p>
+          )}
 
           <button style={styles.button} onClick={mode === 'login' ? connecter : inscrire}>
             {mode === 'login' ? 'Se connecter' : 'Creer un compte'}
@@ -410,6 +435,9 @@ export default function App() {
 }
 
 const styles = {
+passwordWrapper: { position: 'relative', display: 'flex', alignItems: 'center' },
+passwordInput: { width: '100%', padding: '10px 45px 10px 10px', borderRadius: '8px', border: '1px solid #ddd', fontSize: '16px', boxSizing: 'border-box' },
+eyeBtn: { position: 'absolute', right: '10px', background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px', padding: '5px' },
   dateLabel: { fontSize: '13px', color: '#1B5E20', fontStyle: 'italic', marginTop: '5px' },
   container: { maxWidth: '600px', margin: '0 auto', padding: '20px', fontFamily: 'Poppins, sans-serif', backgroundColor: '#FAFAFA', minHeight: '100vh' },
   loginBox: { backgroundColor: 'white', padding: '30px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)', maxWidth: '400px', margin: '50px auto' },
