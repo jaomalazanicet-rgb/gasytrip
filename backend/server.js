@@ -272,7 +272,52 @@ app.post('/api/paiements', authenticate, async (req, res) => {
     client.release();
   }
 });
+// ============================================================
+// MOT DE PASSE OUBLIÉ (simulé - code affiché dans la console)
+// ============================================================
+const resetCodes = {}; // stockage en mémoire : { telephone: { code, expire } }
 
+app.post('/api/forgot-password', async (req, res) => {
+  const { telephone } = req.body;
+  if (!telephone) return res.status(400).json({ error: 'Telephone requis' });
+  try {
+    const user = await pool.query('SELECT id FROM users WHERE telephone = $1', [telephone]);
+    if (user.rows.length === 0) {
+      return res.status(404).json({ error: 'Utilisateur introuvable' });
+    }
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    resetCodes[telephone] = { code, expire: Date.now() + 15 * 60 * 1000 };
+    console.log('CODE RESET pour', telephone, ':', code);
+    res.json({ success: true, message: 'Code envoye (voir console backend pour le test)' });
+  } catch (err) {
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
+
+app.post('/api/reset-password', async (req, res) => {
+  const { telephone, code, nouveauPassword } = req.body;
+  if (!telephone || !code || !nouveauPassword) {
+    return res.status(400).json({ error: 'Champs manquants' });
+  }
+  if (nouveauPassword.length < 6) {
+    return res.status(400).json({ error: 'Mot de passe trop court (min 6 caracteres)' });
+  }
+  const entry = resetCodes[telephone];
+  if (!entry || entry.code !== code) {
+    return res.status(400).json({ error: 'Code invalide' });
+  }
+  if (Date.now() > entry.expire) {
+    return res.status(400).json({ error: 'Code expire' });
+  }
+  try {
+    const hash = await bcrypt.hash(nouveauPassword, 10);
+    await pool.query('UPDATE users SET password_hash = $1 WHERE telephone = $2', [hash, telephone]);
+    delete resetCodes[telephone];
+    res.json({ success: true, message: 'Mot de passe reinitialise' });
+  } catch (err) {
+    res.status(500).json({ error: 'Erreur serveur' });
+  }
+});
 function requireAgent(req, res, next) {
   if (!req.user || req.user.role !== 'agent') {
     return res.status(403).json({ error: 'Acces reserve aux agents de cooperative' });

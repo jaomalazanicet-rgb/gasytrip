@@ -10,6 +10,9 @@ export default function App() {
   const [telephone, setTelephone] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [codeReset, setCodeReset] = useState('');
+  const [nouveauPassword, setNouveauPassword] = useState('');
+  const [etapeReset, setEtapeReset] = useState(1);
   const [nom, setNom] = useState('');
   const [mode, setMode] = useState('login');
   const [depart, setDepart] = useState('Antananarivo');
@@ -20,6 +23,7 @@ export default function App() {
   const [error, setError] = useState(null);
   const [vue, setVue] = useState('accueil');
   const [trajetSelectionne, setTrajetSelectionne] = useState(null);
+  const [placeSelectionnee, setPlaceSelectionnee] = useState(null);
   const [placesOccupees, setPlacesOccupees] = useState([]);
   const [reservation, setReservation] = useState(null);
   const [methodePaiement, setMethodePaiement] = useState('mvola');
@@ -79,6 +83,31 @@ export default function App() {
     }
   };
 
+  const demanderCode = async () => {
+    if (!telephone) { alert('Entre ton numero'); return; }
+    try {
+      await axios.post(`${API_URL}/api/forgot-password`, { telephone });
+      alert('Code envoye ! Verifie la console du backend pour le test.');
+      setEtapeReset(2);
+    } catch (err) {
+      alert(err.response?.data?.error || 'Erreur');
+    }
+  };
+
+  const reinitialiser = async () => {
+    if (!codeReset || !nouveauPassword) { alert('Remplis tous les champs'); return; }
+    try {
+      await axios.post(`${API_URL}/api/reset-password`, { telephone, code: codeReset, nouveauPassword });
+      alert('Mot de passe reinitialise ! Connecte-toi.');
+      setMode('login');
+      setEtapeReset(1);
+      setCodeReset('');
+      setNouveauPassword('');
+    } catch (err) {
+      alert(err.response?.data?.error || 'Erreur');
+    }
+  };
+
   const deconnecter = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
@@ -87,19 +116,19 @@ export default function App() {
   };
 
   const rechercher = async () => {
-  setLoading(true);
-  setError(null);
-  try {
-    const res = await axios.get(`${API_URL}/api/trajets`, {
-      params: { depart, arrivee, date: dateVoyage }
-    });
-    setTrajets(res.data);
-  } catch (err) {
-    setError('Erreur : impossible de charger les trajets');
-  } finally {
-    setLoading(false);
-  }
-};
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await axios.get(`${API_URL}/api/trajets`, {
+        params: { depart, arrivee, date: dateVoyage }
+      });
+      setTrajets(res.data);
+    } catch (err) {
+      setError('Erreur : impossible de charger les trajets');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const confirmerReservation = async () => {
     if (!placeSelectionnee) { alert('Choisis une place'); return; }
@@ -142,7 +171,7 @@ export default function App() {
     return <Admin onBack={() => setShowAdmin(false)} />;
   }
 
-    if (!user) {
+  if (!user) {
     return (
       <div style={styles.container}>
         <div style={styles.loginBox}>
@@ -182,9 +211,50 @@ export default function App() {
                 onClick={() => setMode('forgot')}
                 style={{ color: '#1B5E20', fontSize: '13px', cursor: 'pointer', textDecoration: 'underline' }}
               >
-                Mot de passe oublié ?
+                Mot de passe oublie ?
               </span>
             </p>
+          )}
+
+          {mode === 'forgot' && (
+            <div style={{ marginTop: '15px', padding: '15px', backgroundColor: '#f5f5f5', borderRadius: '8px' }}>
+              <h3 style={{ margin: '0 0 10px', fontSize: '16px', color: '#1B5E20' }}>Mot de passe oublie</h3>
+
+              {etapeReset === 1 && (
+                <>
+                  <p style={{ fontSize: '13px', color: '#666', margin: '0 0 10px' }}>
+                    Entre ton numero de telephone pour recevoir un code.
+                  </p>
+                  <button style={styles.button} onClick={demanderCode}>
+                    Envoyer le code
+                  </button>
+                </>
+              )}
+
+              {etapeReset === 2 && (
+                <>
+                  <p style={{ fontSize: '13px', color: '#666', margin: '0 0 10px' }}>
+                    Entre le code recu (dans la console backend) et ton nouveau mot de passe.
+                  </p>
+                  <label style={styles.label}>Code recu</label>
+                  <input style={styles.input} value={codeReset} onChange={(e) => setCodeReset(e.target.value)} placeholder="123456" />
+                  <label style={styles.label}>Nouveau mot de passe</label>
+                  <input style={styles.input} type="password" value={nouveauPassword} onChange={(e) => setNouveauPassword(e.target.value)} />
+                  <button style={styles.button} onClick={reinitialiser}>
+                    Reinitialiser
+                  </button>
+                </>
+              )}
+
+              <p style={{ textAlign: 'center', marginTop: '10px' }}>
+                <span
+                  onClick={() => { setMode('login'); setEtapeReset(1); }}
+                  style={{ color: '#1B5E20', fontSize: '13px', cursor: 'pointer', textDecoration: 'underline' }}
+                >
+                  Retour a la connexion
+                </span>
+              </p>
+            </div>
           )}
 
           <button style={styles.button} onClick={mode === 'login' ? connecter : inscrire}>
@@ -221,60 +291,60 @@ export default function App() {
   return (
     <div style={styles.container}>
       <div style={styles.topBar}>
-  <div style={styles.topBarLeft}>
-    <img src="/logo.png" alt="Gasy Trip" style={styles.topLogo} />
-    <span style={styles.topUser}>👤 {user.nom}</span>
-  </div>
-  <div style={styles.topBarRight}>
-    <button style={styles.navBtn} onClick={() => { chargerMesReservations(); setVue('mes-reservations'); }}>
-      Mes réservations
-    </button>
-    {user.role === 'agent' && (
-      <button style={styles.navBtn} onClick={() => setShowAdmin(true)}>
-        Dashboard
-      </button>
-    )}
-    <button style={styles.logoutBtn} onClick={deconnecter}>
-      Déconnexion
-    </button>
-  </div>
-</div>
+        <div style={styles.topBarLeft}>
+          <img src="/logo.png" alt="Gasy Trip" style={styles.topLogo} />
+          <span style={styles.topUser}>👤 {user.nom}</span>
+        </div>
+        <div style={styles.topBarRight}>
+          <button style={styles.navBtn} onClick={() => { chargerMesReservations(); setVue('mes-reservations'); }}>
+            Mes reservations
+          </button>
+          {user.role === 'agent' && (
+            <button style={styles.navBtn} onClick={() => setShowAdmin(true)}>
+              Dashboard
+            </button>
+          )}
+          <button style={styles.logoutBtn} onClick={deconnecter}>
+            Deconnexion
+          </button>
+        </div>
+      </div>
 
       {vue === 'accueil' && (
         <>
           <header style={styles.header}>
             <img src="/logo.png" alt="Gasy Trip" style={styles.logoImg} />
-            <p style={styles.slogan}>Réservez votre place depuis chez vous</p>
+            <p style={styles.slogan}>Reservez votre place depuis chez vous</p>
           </header>
           <div style={styles.searchBox}>
-  <label style={styles.label}>Ville de depart</label>
-  <input style={styles.input} value={depart} onChange={(e) => setDepart(e.target.value)} />
+            <label style={styles.label}>Ville de depart</label>
+            <input style={styles.input} value={depart} onChange={(e) => setDepart(e.target.value)} />
 
-  <label style={styles.label}>Ville d'arrivee</label>
-  <input style={styles.input} value={arrivee} onChange={(e) => setArrivee(e.target.value)} />
+            <label style={styles.label}>Ville d'arrivee</label>
+            <input style={styles.input} value={arrivee} onChange={(e) => setArrivee(e.target.value)} />
 
-  <label style={styles.label}>Date du voyage</label>
-  <input
-    style={styles.input}
-    type="date"
-    value={dateVoyage}
-    onChange={(e) => setDateVoyage(e.target.value)}
-  />
-  {dateVoyage && (
-    <p style={styles.dateLabel}>
-      {new Date(dateVoyage + 'T00:00:00').toLocaleDateString('fr-FR', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-      })}
-    </p>
-  )}
+            <label style={styles.label}>Date du voyage</label>
+            <input
+              style={styles.input}
+              type="date"
+              value={dateVoyage}
+              onChange={(e) => setDateVoyage(e.target.value)}
+            />
+            {dateVoyage && (
+              <p style={styles.dateLabel}>
+                {new Date(dateVoyage + 'T00:00:00').toLocaleDateString('fr-FR', {
+                  weekday: 'long',
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric'
+                })}
+              </p>
+            )}
 
-  <button style={styles.button} onClick={rechercher} disabled={loading}>
-    {loading ? 'Recherche...' : 'Rechercher un trajet'}
-  </button>
-</div>
+            <button style={styles.button} onClick={rechercher} disabled={loading}>
+              {loading ? 'Recherche...' : 'Rechercher un trajet'}
+            </button>
+          </div>
           {error && <p style={styles.error}>{error}</p>}
           {trajets.length > 0 && (
             <div style={styles.results}>
@@ -297,19 +367,19 @@ export default function App() {
             </div>
           )}
           {!loading && trajets.length === 0 && !error && (
-  <div style={styles.emptyBox}>
-    <p style={styles.emptyIcon}>✅</p>
-    <p style={styles.emptyTitle}>Demande bien reçue !</p>
-    <p style={styles.emptyText}>
-      {dateVoyage
-        ? `Votre demande de départ le ${new Date(dateVoyage + 'T00:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} a bien été enregistrée.`
-        : 'Votre demande a bien été enregistrée.'}
-    </p>
-    <p style={styles.emptyHint}>
-      La coopérative vous contactera pour vous proposer un véhicule à cette date.
-    </p>
-  </div>
-)}
+            <div style={styles.emptyBox}>
+              <p style={styles.emptyIcon}>✅</p>
+              <p style={styles.emptyTitle}>Demande bien recue !</p>
+              <p style={styles.emptyText}>
+                {dateVoyage
+                  ? `Votre demande de depart le ${new Date(dateVoyage + 'T00:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} a bien ete enregistree.`
+                  : 'Votre demande a bien ete enregistree.'}
+              </p>
+              <p style={styles.emptyHint}>
+                La cooperative vous contactera pour vous proposer un vehicule a cette date.
+              </p>
+            </div>
+          )}
         </>
       )}
 
@@ -435,9 +505,9 @@ export default function App() {
 }
 
 const styles = {
-passwordWrapper: { position: 'relative', display: 'flex', alignItems: 'center' },
-passwordInput: { width: '100%', padding: '10px 45px 10px 10px', borderRadius: '8px', border: '1px solid #ddd', fontSize: '16px', boxSizing: 'border-box' },
-eyeBtn: { position: 'absolute', right: '10px', background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px', padding: '5px' },
+  passwordWrapper: { position: 'relative', display: 'flex', alignItems: 'center' },
+  passwordInput: { width: '100%', padding: '10px 45px 10px 10px', borderRadius: '8px', border: '1px solid #ddd', fontSize: '16px', boxSizing: 'border-box' },
+  eyeBtn: { position: 'absolute', right: '10px', background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px', padding: '5px' },
   dateLabel: { fontSize: '13px', color: '#1B5E20', fontStyle: 'italic', marginTop: '5px' },
   container: { maxWidth: '600px', margin: '0 auto', padding: '20px', fontFamily: 'Poppins, sans-serif', backgroundColor: '#FAFAFA', minHeight: '100vh' },
   loginBox: { backgroundColor: 'white', padding: '30px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)', maxWidth: '400px', margin: '50px auto' },
@@ -480,10 +550,11 @@ eyeBtn: { position: 'absolute', right: '10px', background: 'none', border: 'none
   seat: { width: '50px', height: '50px', border: '2px solid #ddd', borderRadius: '8px', fontSize: '16px', fontWeight: 'bold' },
   ticket: { backgroundColor: 'white', padding: '25px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)', textAlign: 'center', marginBottom: '20px' },
   code: { fontSize: '28px', fontWeight: 'bold', color: '#1B5E20', letterSpacing: '3px', fontFamily: 'monospace', margin: '10px 0' },
-  small: { fontSize: '12px', color: '#666', marginTop: '15px' },  logoImg: { width: '200px', height: 'auto', display: 'block', margin: '0 auto 15px' },
-emptyBox: { backgroundColor: 'white', padding: '30px', borderRadius: '12px', textAlign: 'center', marginTop: '20px', boxShadow: '0 2px 6px rgba(0,0,0,0.08)' },
-emptyIcon: { fontSize: '48px', margin: 0 },
-emptyTitle: { fontSize: '20px', fontWeight: 'bold', color: '#1B5E20', margin: '10px 0' },
-emptyText: { fontSize: '15px', color: '#333', margin: '5px 0', lineHeight: '1.5' },
-emptyHint: { fontSize: '13px', color: '#999', marginTop: '10px', fontStyle: 'italic' },
+  small: { fontSize: '12px', color: '#666', marginTop: '15px' },
+  logoImg: { width: '200px', height: 'auto', display: 'block', margin: '0 auto 15px' },
+  emptyBox: { backgroundColor: 'white', padding: '30px', borderRadius: '12px', textAlign: 'center', marginTop: '20px', boxShadow: '0 2px 6px rgba(0,0,0,0.08)' },
+  emptyIcon: { fontSize: '48px', margin: 0 },
+  emptyTitle: { fontSize: '20px', fontWeight: 'bold', color: '#1B5E20', margin: '10px 0' },
+  emptyText: { fontSize: '15px', color: '#333', margin: '5px 0', lineHeight: '1.5' },
+  emptyHint: { fontSize: '13px', color: '#999', marginTop: '10px', fontStyle: 'italic' },
 };
