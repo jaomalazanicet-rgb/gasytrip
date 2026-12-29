@@ -173,7 +173,7 @@ export default function App() {
 
   if (!user) {
     return (
-      <div style={styles.container}>
+      <div style={{ ...styles.container, background: 'linear-gradient(135deg, #1B5E20 0%, #0D1B3E 100%)' }}>
         <div style={styles.loginBox}>
           <img src="/logo.png" alt="Gasy Trip" style={styles.logoImg} />
           <p style={styles.slogan}>{mode === 'login' ? 'Connectez-vous pour reserver' : 'Creez votre compte'}</p>
@@ -511,13 +511,11 @@ const styles = {
   dateLabel: { fontSize: '13px', color: '#1B5E20', fontStyle: 'italic', marginTop: '5px' },
   container: { maxWidth: '600px', margin: '0 auto', padding: '20px', fontFamily: 'Poppins, sans-serif', backgroundColor: '#FAFAFA', minHeight: '100vh' },
   loginBox: { backgroundColor: 'white', padding: '30px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)', maxWidth: '400px', margin: '50px auto' },
-  topBar: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px', padding: '15px 0', borderBottom: '1px solid #eee', flexWrap: 'wrap', gap: '10px' },
-  topBarLeft: { display: 'flex', alignItems: 'center', gap: '15px' },
+  topBar: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px', padding: '15px 20px', backgroundColor: '#0D1B3E', borderRadius: '12px', flexWrap: 'wrap', gap: '10px' },
   topLogo: { height: '70px', width: 'auto' },
-  topUser: { fontSize: '14px', color: '#333', fontWeight: '600' },
+  topUser: { fontSize: '14px', color: 'white', fontWeight: '600' },
   topBarRight: { display: 'flex', alignItems: 'center', gap: '10px' },
-  navBtn: { backgroundColor: 'transparent', color: '#1B5E20', border: '1px solid #1B5E20', padding: '8px 14px', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '600' },
-  logoutBtn: { backgroundColor: '#C62828', color: 'white', border: 'none', padding: '8px 14px', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '600' },
+  navBtn: { backgroundColor: 'transparent', color: 'white', border: '1px solid white', padding: '8px 14px', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '600' },
   header: { textAlign: 'center', marginBottom: '30px' },
   logo: { fontSize: '36px', color: '#1B5E20', margin: 0 },
   slogan: { color: '#666', marginTop: '5px' },
