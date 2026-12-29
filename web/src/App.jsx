@@ -355,12 +355,23 @@ export default function App() {
                     <span style={styles.cooperative}>{t.cooperative}</span>
                     <span style={styles.classe}>{t.classe}</span>
                   </div>
-                  <h3 style={styles.route}>{t.ville_depart} vers {t.ville_arrivee}</h3>
-                  <p style={styles.info}>{t.vehicule} - {new Date(t.date_heure_depart).toLocaleString('fr-FR')}</p>
+                  <h3 style={styles.route}>{t.ville_depart} → {t.ville_arrivee}</h3>
+                  <div style={styles.infoRow}>
+                    <span style={styles.infoIcon}>🚌</span>
+                    <span style={styles.info}>{t.vehicule}</span>
+                  </div>
+                  <div style={styles.infoRow}>
+                    <span style={styles.infoIcon}>⏰</span>
+                    <span style={styles.info}>{new Date(t.date_heure_depart).toLocaleString('fr-FR')}</span>
+                  </div>
                   <div style={styles.cardFooter}>
-                    <span style={styles.prix}>{Number(t.prix).toLocaleString('fr-FR')} Ar</span>
-                    <span style={styles.places}>{t.places_disponibles} places</span>
-                    <button style={styles.reserveBtn} onClick={() => { setTrajetSelectionne(t); setPlaceSelectionnee(null); setVue('reservation'); }}>Reserver</button>
+                    <div>
+                      <span style={styles.prix}>{Number(t.prix).toLocaleString('fr-FR')} Ar</span>
+                      <span style={styles.places}>🪑 {t.places_disponibles} places</span>
+                    </div>
+                    <button style={styles.reserveBtn} onClick={() => { setTrajetSelectionne(t); setPlaceSelectionnee(null); setVue('reservation'); }}>
+                      Réserver
+                    </button>
                   </div>
                 </div>
               ))}
@@ -488,7 +499,7 @@ export default function App() {
                 <span style={styles.cooperative}>{r.cooperative}</span>
                 <span style={styles.classe}>{r.classe}</span>
               </div>
-              <h3 style={styles.route}>{r.ville_depart} vers {r.ville_arrivee}</h3>
+              <h3 style={styles.route}>{r.ville_depart} → {r.ville_arrivee}</h3>
               <p style={styles.info}>{new Date(r.date_heure_depart).toLocaleString('fr-FR')}</p>
               <p style={styles.info}>Place : <strong>{r.numero_place}</strong></p>
               <div style={styles.cardFooter}>
@@ -505,6 +516,8 @@ export default function App() {
 }
 
 const styles = {
+  infoRow: { display: 'flex', alignItems: 'center', gap: '8px', margin: '5px 0' },
+  infoIcon: { fontSize: '14px' },
   passwordWrapper: { position: 'relative', display: 'flex', alignItems: 'center' },
   passwordInput: { width: '100%', padding: '10px 45px 10px 10px', borderRadius: '8px', border: '1px solid #ddd', fontSize: '16px', boxSizing: 'border-box' },
   eyeBtn: { position: 'absolute', right: '10px', background: 'none', border: 'none', cursor: 'pointer', fontSize: '18px', padding: '5px' },
@@ -512,10 +525,12 @@ const styles = {
   container: { maxWidth: '600px', margin: '0 auto', padding: '20px', fontFamily: 'Poppins, sans-serif', backgroundColor: '#FAFAFA', minHeight: '100vh' },
   loginBox: { backgroundColor: 'white', padding: '30px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)', maxWidth: '400px', margin: '50px auto' },
   topBar: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px', padding: '15px 20px', backgroundColor: '#0D1B3E', borderRadius: '12px', flexWrap: 'wrap', gap: '10px' },
+  topBarLeft: { display: 'flex', alignItems: 'center', gap: '15px' },
   topLogo: { height: '70px', width: 'auto' },
   topUser: { fontSize: '14px', color: 'white', fontWeight: '600' },
   topBarRight: { display: 'flex', alignItems: 'center', gap: '10px' },
   navBtn: { backgroundColor: 'transparent', color: 'white', border: '1px solid white', padding: '8px 14px', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '600' },
+  logoutBtn: { backgroundColor: '#C62828', color: 'white', border: 'none', padding: '8px 14px', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '600' },
   header: { textAlign: 'center', marginBottom: '30px' },
   logo: { fontSize: '36px', color: '#1B5E20', margin: 0 },
   slogan: { color: '#666', marginTop: '5px' },
@@ -525,16 +540,16 @@ const styles = {
   button: { width: '100%', marginTop: '20px', padding: '14px', backgroundColor: '#F57C00', color: 'white', border: 'none', borderRadius: '8px', fontSize: '16px', fontWeight: 'bold', cursor: 'pointer' },
   results: { marginTop: '20px' },
   resultsTitle: { color: '#333', marginBottom: '15px' },
-  card: { backgroundColor: 'white', padding: '15px', borderRadius: '12px', marginBottom: '12px', boxShadow: '0 2px 6px rgba(0,0,0,0.08)' },
+  card: { backgroundColor: 'white', padding: '20px', borderRadius: '16px', marginBottom: '15px', boxShadow: '0 4px 12px rgba(0,0,0,0.08)', transition: 'transform 0.2s' },
   cardHeader: { display: 'flex', justifyContent: 'space-between', marginBottom: '8px' },
   cooperative: { backgroundColor: '#1B5E20', color: 'white', padding: '4px 10px', borderRadius: '20px', fontSize: '12px', fontWeight: 'bold' },
   classe: { backgroundColor: '#F57C00', color: 'white', padding: '4px 10px', borderRadius: '20px', fontSize: '12px' },
   route: { margin: '8px 0', color: '#1B5E20' },
   info: { color: '#666', fontSize: '14px', margin: '5px 0' },
-  cardFooter: { display: 'flex', justifyContent: 'space-between', marginTop: '10px', alignItems: 'center', gap: '10px' },
-  prix: { fontSize: '20px', fontWeight: 'bold', color: '#F57C00' },
-  places: { color: '#666', fontSize: '14px' },
-  reserveBtn: { backgroundColor: '#1B5E20', color: 'white', border: 'none', padding: '8px 16px', borderRadius: '6px', fontSize: '14px', fontWeight: 'bold', cursor: 'pointer' },
+  cardFooter: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '15px', paddingTop: '15px', borderTop: '1px solid #f0f0f0' },
+  prix: { fontSize: '22px', fontWeight: 'bold', color: '#F57C00', display: 'block' },
+  places: { color: '#666', fontSize: '13px', display: 'block', marginTop: '2px' },
+  reserveBtn: { backgroundColor: '#1B5E20', color: 'white', border: 'none', padding: '10px 20px', borderRadius: '10px', fontSize: '15px', fontWeight: 'bold', cursor: 'pointer' },
   error: { color: 'red', textAlign: 'center' },
   empty: { textAlign: 'center', color: '#999', marginTop: '30px' },
   backBtn: { background: 'none', border: 'none', color: '#1B5E20', fontSize: '16px', cursor: 'pointer', marginBottom: '10px', padding: 0 },
