@@ -513,7 +513,7 @@ const styles = {
   loginBox: { backgroundColor: 'white', padding: '30px', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)', maxWidth: '400px', margin: '50px auto' },
   topBar: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px', padding: '15px 0', borderBottom: '1px solid #eee', flexWrap: 'wrap', gap: '10px' },
   topBarLeft: { display: 'flex', alignItems: 'center', gap: '15px' },
-  topLogo: { height: '50px', width: 'auto' },
+  topLogo: { height: '70px', width: 'auto' },
   topUser: { fontSize: '14px', color: '#333', fontWeight: '600' },
   topBarRight: { display: 'flex', alignItems: 'center', gap: '10px' },
   navBtn: { backgroundColor: 'transparent', color: '#1B5E20', border: '1px solid #1B5E20', padding: '8px 14px', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '600' },
