@@ -52,7 +52,7 @@ export default function Legal({ onBack }) {
           <p>Pour toute question, contactez-nous :</p>
 <ul style={styles.list}>
   <li>Email : <strong>gasytrip.contact@gmail.com</strong></li>
-  <li>Téléphone : <strong>+261 32 71 333 10</strong></li>
+  <li>Téléphone : <strong>+261 32 44 803 88 </strong> / <strong>+261 36 13 454 24 </strong></li> 
 </ul>
         </div>
       )}
@@ -113,7 +113,7 @@ export default function Legal({ onBack }) {
           <p>Pour toute question sur la protection de vos données :</p>
 <ul style={styles.list}>
   <li>Email : <strong>gasytrip.contact@gmail.com</strong></li>
-  <li>Téléphone : <strong>+261 32 71 333 10</strong></li>
+  <li>Téléphone : <strong>+261 32 44 803 88 </strong> / <strong>+261 36 13 454 24 </strong></li>
 </ul>
         </div>
       )}
