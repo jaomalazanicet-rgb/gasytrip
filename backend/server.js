@@ -1,4 +1,5 @@
-﻿require('dotenv').config();
+﻿const axios = require('axios');
+require('dotenv').config();
 const express = require('express');
 const { Pool } = require('pg');
 const cors = require('cors');
@@ -397,7 +398,46 @@ app.patch('/api/admin/reservations/:id/embarquer', authenticate, requireAgent, a
     res.status(500).json({ error: 'Erreur serveur' });
   }
 });
+async function envoyerSMS(telephone, message) {
+  try {
+    const tokenRes = await axios.post(
+      'https://api.orange.com/oauth/v3/token',
+      'grant_type=client_credentials',
+      {
+        headers: {
+          'Authorization': 'Basic ' + Buffer.from(
+            process.env.ORANGE_CLIENT_ID + ':' + process.env.ORANGE_CLIENT_SECRET
+          ).toString('base64'),
+          'Content-Type': 'application/x-www-form-urlencoded'
+        }
+      }
+    );
+    const accessToken = tokenRes.data.access_token;
 
+    const sender = process.env.ORANGE_SENDER || 'GASYTRIP';
+    const tel = telephone.replace(/^\+/, '');
+
+    await axios.post(
+      `https://api.orange.com/smsmessaging/v1/outbound/tel%3A%2B${sender}/requests`,
+      {
+        outboundSMSMessageRequest: {
+          address: `tel:+${tel}`,
+          senderAddress: `tel:+${sender}`,
+          outboundSMSTextMessage: { message }
+        }
+      },
+      {
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        }
+      }
+    );
+    console.log('SMS envoye a', telephone);
+  } catch (err) {
+    console.error('Erreur envoi SMS:', err.response?.data || err.message);
+  }
+}
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Serveur Gasy Trip sur http://localhost:${PORT}`);
